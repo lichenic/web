@@ -29,5 +29,10 @@
 		"prettier-plugin-svelte": "^4.1.0",
 		"svelte": "^5.57.2",
 		"vite": "^8.3.0"
+	},
+	"dependencies": {
+		"@fontsource-variable/figtree": "^5.3.1",
+		"@lucide/svelte": "^1.94.0",
+		"@noisyspinach/nssui": "^0.0.1"
 	}
 }

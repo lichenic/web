@@ -1,6 +1,6 @@
 # Lichenic Web
 
-Work in progress. This branch uses **Svelte**.
+Work in progress. This branch uses **SvelteKit**.
 
 ### Usage
 

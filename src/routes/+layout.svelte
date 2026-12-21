@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import './styles/main.css';
+	import '../app.css';
 
 	let { children } = $props();
 
