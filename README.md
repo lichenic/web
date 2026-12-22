@@ -4,7 +4,7 @@ Work in progress. This branch uses **SvelteKit**.
 
 ### Usage
 
-Make sure to install pnpm, then install dependencies:
+Make sure to install pnpm, fill in your `.env` then install dependencies:
 
 ```bash
 pnpm i

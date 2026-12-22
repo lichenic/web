@@ -1,6 +1,7 @@
 <script>
 	import { Button, Card, Row, Stack } from '@noisyspinach/nssui';
 	import { Heart, MessageCircle, Repeat2 } from '@lucide/svelte';
+	import { resolve } from '$app/paths';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -15,7 +16,26 @@
 </script>
 
 <main class="feed">
-	<h1 class="visually-hidden">Latest posts</h1>
+	<header class="feed-header">
+		<h1>Latest posts</h1>
+		<nav aria-label="Account">
+			{#if data.username}
+				<span>Signed in as {data.username}</span>
+				<form method="POST" action="?/logout">
+					<button type="submit">Log out</button>
+				</form>
+			{:else}
+				<a href={resolve('/login')}>Log in</a>
+				<a href={resolve('/signup')}>Sign up</a>
+			{/if}
+		</nav>
+	</header>
+
+	{#if data.logoutWarning}
+		<p class="auth-error" role="status">
+			You are logged out here, but the API could not revoke the session
+		</p>
+	{/if}
 
 	{#if data.apiError}
 		<Card>
@@ -45,7 +65,7 @@
 
 							<Stack class="post-content">
 								<h2>{post.title}</h2>
-								{#each post.blocks as block}
+								{#each post.blocks as block, index (index)}
 									<p>{block.content.text}</p>
 								{/each}
 							</Stack>
