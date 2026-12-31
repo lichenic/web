@@ -1,0 +1,30 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:5174 {
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:3011
+	}
+
+	# only what the widget needs, so the cap dashboard stays private
+	@cap path_regexp ^/cap/[0-9a-f]+/(challenge|redeem)$
+	handle @cap {
+		uri strip_prefix /cap
+		reverse_proxy 127.0.0.1:3005
+	}
+	handle /cap/* {
+		respond 404
+	}
+
+	root * build
+	handle /_app/* {
+		file_server
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
