@@ -1,9 +1,57 @@
 <script>
 	import { Button, Card, Input, Stack } from '@noisyspinach/nssui';
 	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
+	import { ApiError, requestApi, setSessionToken } from '#lib/api.js';
 
-	/** @type {{ form: import('./$types').ActionData }} */
-	let { form } = $props();
+	let identifier = $state('');
+	let password = $state('');
+	let message = $state('');
+	let submitting = $state(false);
+	let errors = $state({ identifier: '', password: '' });
+
+	/** @param {SubmitEvent} event */
+	async function submit(event) {
+		event.preventDefault();
+		message = '';
+		errors = { identifier: '', password: '' };
+		if (!identifier.trim() || !password) {
+			errors = {
+				identifier: identifier.trim() ? '' : 'Enter your username or email.',
+				password: password ? '' : 'Enter your password.'
+			};
+			return;
+		}
+
+		submitting = true;
+		try {
+			const result = await requestApi('/auth/login', {
+				method: 'POST',
+				body: { identifier: identifier.trim(), password }
+			});
+			if (
+				typeof result !== 'object' ||
+				result === null ||
+				!('token' in result) ||
+				typeof result.token !== 'string'
+			) {
+				throw new Error('The API returned an invalid login response.');
+			}
+			setSessionToken(result.token);
+			await goto(resolve('/'));
+		} catch (error) {
+			if (error instanceof ApiError && error.code === 'auth.invalid_credentials') {
+				errors = {
+					identifier: 'Check your username/email and password.',
+					password: 'Check your username/email and password.'
+				};
+			} else {
+				message = error instanceof Error ? error.message : 'Login failed.';
+			}
+		} finally {
+			submitting = false;
+		}
+	}
 </script>
 
 <main class="auth-page">
@@ -14,11 +62,11 @@
 				<p>Welcome back to Lichenic.</p>
 			</header>
 
-			{#if form?.message && !form?.errors}
-				<p class="auth-error" role="alert">{form.message}</p>
+			{#if message}
+				<p class="auth-error" role="alert">{message}</p>
 			{/if}
 
-			<form method="POST">
+			<form onsubmit={submit} novalidate>
 				<Input
 					id="identifier"
 					name="identifier"
@@ -26,8 +74,8 @@
 					label="Username or email"
 					autocomplete="username"
 					required
-					value={form?.values?.identifier ?? ''}
-					error={form?.errors?.identifier}
+					bind:value={identifier}
+					error={errors.identifier}
 				/>
 
 				<Input
@@ -37,10 +85,13 @@
 					label="Password"
 					autocomplete="current-password"
 					required
-					error={form?.errors?.password}
+					bind:value={password}
+					error={errors.password}
 				/>
 
-				<Button type="submit">Log in</Button>
+				<Button type="submit" disabled={submitting}>
+					{submitting ? 'Logging in...' : 'Log in'}
+				</Button>
 			</form>
 
 			<p class="auth-switch">

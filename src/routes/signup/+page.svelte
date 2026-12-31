@@ -1,15 +1,65 @@
 <script>
 	import { Button, Card, Input, Stack } from '@noisyspinach/nssui';
 	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
+	import { ApiError, requestApi, setSessionToken } from '#lib/api.js';
 
-	/** @type {{ form: { message?: string; values?: { username?: string; email?: string }; errors?: { username?: string; email?: string; password?: string } } }} */
-	let { form } = $props();
+	let username = $state('');
+	let email = $state('');
 	let password = $state('');
+	let message = $state('');
+	let submitting = $state(false);
+	let errors = $state({ username: '', email: '', password: '' });
 	let passwordWarning = $derived(
 		password.length >= 8 && password.length < 12
 			? 'For stronger security, consider using at least 12 characters'
 			: undefined
 	);
+
+	/** @param {SubmitEvent} event */
+	async function submit(event) {
+		event.preventDefault();
+		message = '';
+		errors = { username: '', email: '', password: '' };
+
+		if (!/^[a-z0-9_]{3,24}$/i.test(username.trim())) {
+			errors.username = 'Use 3-24 letters, numbers, or underscores.';
+		}
+		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+			errors.email = 'Enter a valid email address.';
+		}
+		if (password.length < 8 || password.length > 128) {
+			errors.password = 'Use 8-128 characters.';
+		}
+		if (errors.username || errors.email || errors.password) return;
+
+		submitting = true;
+		try {
+			const result = await requestApi('/auth/register', {
+				method: 'POST',
+				body: { username: username.trim(), email: email.trim(), password }
+			});
+			if (
+				typeof result !== 'object' ||
+				result === null ||
+				!('token' in result) ||
+				typeof result.token !== 'string'
+			) {
+				throw new Error('The API returned an invalid signup response.');
+			}
+			setSessionToken(result.token);
+			await goto(resolve('/'));
+		} catch (error) {
+			if (error instanceof ApiError && error.code === 'auth.identifier_taken') {
+				errors.username = 'Username or email is already in use.';
+				errors.email = 'Username or email is already in use.';
+			} else {
+				message = error instanceof Error ? error.message : 'Signup failed.';
+			}
+		} finally {
+			submitting = false;
+		}
+	}
 </script>
 
 <main class="auth-page">
@@ -20,11 +70,11 @@
 				<p>Join the conversation on Lichenic.</p>
 			</header>
 
-			{#if form?.message && !form?.errors}
-				<p class="auth-error" role="alert">{form.message}</p>
+			{#if message}
+				<p class="auth-error" role="alert">{message}</p>
 			{/if}
 
-			<form method="POST" novalidate>
+			<form onsubmit={submit} novalidate>
 				<Input
 					id="username"
 					name="username"
@@ -35,8 +85,8 @@
 					maxlength={24}
 					pattern="[A-Za-z0-9_]+"
 					required
-					value={form?.values?.username ?? ''}
-					error={form?.errors?.username}
+					bind:value={username}
+					error={errors.username}
 				/>
 
 				<Input
@@ -46,8 +96,8 @@
 					label="Email"
 					autocomplete="email"
 					required
-					value={form?.values?.email ?? ''}
-					error={form?.errors?.email}
+					bind:value={email}
+					error={errors.email}
 				/>
 
 				<Input
@@ -60,11 +110,13 @@
 					maxlength={128}
 					required
 					bind:value={password}
-					error={form?.errors?.password}
+					error={errors.password}
 					warn={passwordWarning}
 				/>
 
-				<Button type="submit">Sign up</Button>
+				<Button type="submit" disabled={submitting}>
+					{submitting ? 'Signing up...' : 'Sign up'}
+				</Button>
 			</form>
 
 			<p class="auth-switch">

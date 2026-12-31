@@ -4,7 +4,7 @@
 		"allowJs": true,
 		"checkJs": true,
 		"strict": true,
-		"types": ["$app/types", "node"]
+		"types": ["$app/types", "node", "vite/client"]
 	},
 	"include": [
 		"src",
