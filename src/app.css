@@ -12,6 +12,8 @@ body {
 
 .feed-header {
 	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
 	align-items: center;
 	justify-content: space-between;
 	margin-bottom: var(--space-3);
@@ -24,22 +26,13 @@ body {
 
 .feed-header nav {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--space-3);
 }
 
 .feed-header nav form {
 	margin: 0;
-}
-
-.feed-header nav button {
-	border: 0;
-	padding: 0;
-	background: none;
-	color: var(--color-primary-dark);
-	font: inherit;
-	text-decoration: underline;
-	cursor: pointer;
 }
 
 .auth-page {
@@ -147,6 +140,10 @@ body {
 	align-items: center;
 	gap: var(--space-1);
 	padding-inline: var(--space-1);
+}
+
+.post-actions button.ghost[aria-pressed='true'] {
+	color: var(--color-primary);
 }
 
 .status-message {

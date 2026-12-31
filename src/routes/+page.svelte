@@ -2,69 +2,22 @@
 	import { onMount } from 'svelte';
 	import { Button, Card, Row, Stack } from '@noisyspinach/nssui';
 	import { Heart, MessageCircle, Repeat2 } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ApiError, clearSessionToken, getSessionToken, requestApi } from '#lib/api.js';
+	import { fetchPosts, formatDate, isRecord } from '#lib/posts.js';
+	import NewPost from '#lib/NewPost.svelte';
+	import Replies from '#lib/Replies.svelte';
 
-	/**
-	 * @typedef {{
-	 *   id: string;
-	 *   title: string;
-	 *   createdAt: string;
-	 *   author: string;
-	 *   counts: { likes: number; reposts: number; replies: number };
-	 *   blocks: { type: 'text'; content: { text: string } }[];
-	 * }} Post
-	 */
-
-	let posts = $state(/** @type {Post[]} */ ([]));
+	let posts = $state(/** @type {import('#lib/posts.js').Post[]} */ ([]));
 	let apiError = $state('');
 	let isLoading = $state(true);
 	let username = $state('');
 	let logoutWarning = $state(false);
-
-	/**
-	 * @param {unknown} value
-	 * @returns {value is Record<string, unknown>}
-	 */
-	function isRecord(value) {
-		return typeof value === 'object' && value !== null && !Array.isArray(value);
-	}
-
-	/**
-	 * @param {unknown} value
-	 * @returns {value is { id: string }[]}
-	 */
-	function isPostList(value) {
-		return (
-			Array.isArray(value) && value.every((post) => isRecord(post) && typeof post.id === 'string')
-		);
-	}
-
-	/**
-	 * @param {unknown} value
-	 * @returns {value is Post}
-	 */
-	function isPost(value) {
-		return (
-			isRecord(value) &&
-			typeof value.id === 'string' &&
-			typeof value.title === 'string' &&
-			typeof value.createdAt === 'string' &&
-			typeof value.author === 'string' &&
-			isRecord(value.counts) &&
-			typeof value.counts.likes === 'number' &&
-			typeof value.counts.reposts === 'number' &&
-			typeof value.counts.replies === 'number' &&
-			Array.isArray(value.blocks) &&
-			value.blocks.every(
-				(block) =>
-					isRecord(block) &&
-					block.type === 'text' &&
-					isRecord(block.content) &&
-					typeof block.content.text === 'string'
-			)
-		);
-	}
+	let newPostOpen = $state(false);
+	let repliesPost = $state(/** @type {import('#lib/posts.js').Post | null} */ (null));
+	let busy = $state(false);
+	let actionError = $state({ id: '', message: '' });
 
 	onMount(() => {
 		void load();
@@ -90,21 +43,12 @@
 			}
 		}
 
-		try {
-			const list = await requestApi('/posts');
-			if (!isPostList(list)) {
-				throw new Error('The API returned an invalid post list.');
-			}
+		await loadPosts();
+	}
 
-			posts = await Promise.all(
-				list.map(async ({ id }) => {
-					const post = await requestApi(`/posts/${encodeURIComponent(id)}`);
-					if (!isPost(post)) {
-						throw new Error(`The API returned invalid data for post ${id}.`);
-					}
-					return post;
-				})
-			);
+	async function loadPosts() {
+		try {
+			posts = await fetchPosts('/posts', getSessionToken());
 			apiError = '';
 		} catch (error) {
 			apiError = error instanceof Error ? error.message : 'Could not load posts.';
@@ -123,15 +67,52 @@
 			clearSessionToken();
 			username = '';
 		}
+		await loadPosts();
 	}
 
-	/** @param {string} date */
-	const formatDate = (date) =>
-		new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
-			month: '2-digit',
-			year: '2-digit'
-		}).format(new Date(date));
+	/**
+	 * @param {import('#lib/posts.js').Post} post
+	 * @param {'like' | 'repost'} action
+	 */
+	async function toggle(post, action) {
+		if (!username) {
+			await goto(resolve('/login'));
+			return;
+		}
+		if (busy) return;
+
+		const viewer = post.viewer ?? { liked: false, reposted: false };
+		const active = action === 'like' ? viewer.liked : viewer.reposted;
+		busy = true;
+		actionError = { id: '', message: '' };
+		try {
+			const result = await requestApi(`/posts/${encodeURIComponent(post.id)}/${action}`, {
+				method: active ? 'DELETE' : 'POST',
+				token: getSessionToken()
+			});
+			const count = isRecord(result) ? result[`${action}Count`] : undefined;
+			if (typeof count !== 'number') throw new Error('The API returned an invalid response.');
+
+			if (action === 'like') {
+				post.counts.likes = count;
+				post.viewer = { ...viewer, liked: !active };
+			} else {
+				post.counts.reposts = count;
+				post.viewer = { ...viewer, reposted: !active };
+			}
+		} catch (error) {
+			let message = error instanceof Error ? error.message : 'Something went wrong.';
+			if (
+				error instanceof ApiError &&
+				['auth.unauthenticated', 'auth.session_expired'].includes(error.code ?? '')
+			) {
+				message = `Your session has expired. Log in again to ${action}.`;
+			}
+			actionError = { id: post.id, message };
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
 <main class="feed">
@@ -140,13 +121,31 @@
 		<nav aria-label="Account">
 			{#if username}
 				<span>Signed in as {username}</span>
-				<button type="button" onclick={logout}>Log out</button>
+				<Button variant="ghost" type="button" onclick={logout}>Log out</Button>
+				<Button variant="primary" type="button" onclick={() => (newPostOpen = true)}>
+					New post
+				</Button>
 			{:else}
 				<a href={resolve('/login')}>Log in</a>
 				<a href={resolve('/signup')}>Sign up</a>
 			{/if}
 		</nav>
 	</header>
+
+	{#if username}
+		<NewPost bind:open={newPostOpen} onposted={loadPosts} />
+	{/if}
+
+	{#if repliesPost}
+		<Replies
+			post={repliesPost}
+			signedIn={Boolean(username)}
+			onreplied={() => {
+				if (repliesPost) repliesPost.counts.replies += 1;
+			}}
+			onclose={() => (repliesPost = null)}
+		/>
+	{/if}
 
 	{#if logoutWarning}
 		<p class="auth-error" role="status">
@@ -187,7 +186,9 @@
 							</Row>
 
 							<Stack class="post-content">
-								<h2>{post.title}</h2>
+								{#if post.title}
+									<h2>{post.title}</h2>
+								{/if}
 								{#each post.blocks as block, index (index)}
 									<p>{block.content.text}</p>
 								{/each}
@@ -199,14 +200,22 @@
 										variant="ghost"
 										type="button"
 										aria-label={`Like post, ${post.counts.likes} likes`}
+										aria-pressed={post.viewer?.liked ?? false}
+										onclick={() => toggle(post, 'like')}
 									>
-										<Heart size={16} aria-hidden="true" />
+										<Heart
+											size={16}
+											fill={post.viewer?.liked ? 'currentColor' : 'none'}
+											aria-hidden="true"
+										/>
 										<span>{post.counts.likes}</span>
 									</Button>
 									<Button
 										variant="ghost"
 										type="button"
 										aria-label={`Repost, ${post.counts.reposts} reposts`}
+										aria-pressed={post.viewer?.reposted ?? false}
+										onclick={() => toggle(post, 'repost')}
 									>
 										<Repeat2 size={16} aria-hidden="true" />
 										<span>{post.counts.reposts}</span>
@@ -215,11 +224,15 @@
 										variant="ghost"
 										type="button"
 										aria-label={`View ${post.counts.replies} replies`}
+										onclick={() => (repliesPost = post)}
 									>
 										<MessageCircle size={16} aria-hidden="true" />
 										<span>{post.counts.replies}</span>
 									</Button>
 								</Row>
+								{#if actionError.id === post.id}
+									<p class="auth-error" role="alert">{actionError.message}</p>
+								{/if}
 							</footer>
 						</Stack>
 					</Card>
