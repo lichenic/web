@@ -38,6 +38,7 @@
 	"dependencies": {
 		"@fontsource-variable/figtree": "^5.3.1",
 		"@lucide/svelte": "^1.94.0",
-		"@noisyspinach/nssui": "^0.0.1"
+		"@noisyspinach/nssui": "^0.0.1",
+		"cap-widget": "^0.1.71"
 	}
 }

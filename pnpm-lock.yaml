@@ -17,6 +17,9 @@ importers:
       '@noisyspinach/nssui':
         specifier: ^0.0.1
         version: 0.0.1(svelte@5.57.3)
+      cap-widget:
+        specifier: ^0.1.71
+        version: 0.1.71
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -460,6 +463,9 @@ packages:
 
   cacheable@2.5.0:
     resolution: {integrity: sha512-60cyAOytib/OzBw1JNSoSV/boK1AtHryDIjvVBk7XbN4ugfkM3+Sry7fEjNgPMGgOjuaZPAp8ruZ0Cxafwyq9g==}
+
+  cap-widget@0.1.71:
+    resolution: {integrity: sha512-StvmIhIptz/Pv2jHCKchMdpAGG3n8KRg08p7lx8qVOUbnZTbrnRyiaDo3KHbMC9EPlo/Tu4AVoCLIMIqcu905g==}
 
   chokidar@4.0.3:
     resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
@@ -1351,6 +1357,8 @@ snapshots:
       hookified: 1.15.1
       keyv: 5.6.0
       qified: 0.10.1
+
+  cap-widget@0.1.71: {}
 
   chokidar@4.0.3:
     dependencies:

@@ -3,11 +3,16 @@
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { ApiError, requestApi, setSessionToken } from '#lib/api.js';
+	import Captcha from '#lib/Captcha.svelte';
+	import { CAP_ENDPOINT } from '#lib/captcha.js';
 
 	let identifier = $state('');
 	let password = $state('');
 	let message = $state('');
 	let submitting = $state(false);
+	let capToken = $state('');
+	/** @type {Captcha | undefined} */
+	let captcha = $state();
 	let errors = $state({ identifier: '', password: '' });
 
 	/** @param {SubmitEvent} event */
@@ -23,11 +28,16 @@
 			return;
 		}
 
+		if (CAP_ENDPOINT && !capToken) {
+			message = 'Complete the captcha.';
+			return;
+		}
+
 		submitting = true;
 		try {
 			const result = await requestApi('/auth/login', {
 				method: 'POST',
-				body: { identifier: identifier.trim(), password }
+				body: { identifier: identifier.trim(), password, capToken: capToken || undefined }
 			});
 			if (
 				typeof result !== 'object' ||
@@ -40,6 +50,8 @@
 			setSessionToken(result.token);
 			await goto(resolve('/'));
 		} catch (error) {
+			// tokens only work once
+			captcha?.reset();
 			if (error instanceof ApiError && error.code === 'auth.invalid_credentials') {
 				errors = {
 					identifier: 'Check your username/email and password.',
@@ -88,6 +100,8 @@
 					bind:value={password}
 					error={errors.password}
 				/>
+
+				<Captcha bind:this={captcha} bind:token={capToken} action="login" />
 
 				<Button type="submit" disabled={submitting}>
 					{submitting ? 'Logging in...' : 'Log in'}

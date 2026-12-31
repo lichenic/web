@@ -3,12 +3,17 @@
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { ApiError, requestApi, setSessionToken } from '#lib/api.js';
+	import Captcha from '#lib/Captcha.svelte';
+	import { CAP_ENDPOINT } from '#lib/captcha.js';
 
 	let username = $state('');
 	let email = $state('');
 	let password = $state('');
 	let message = $state('');
 	let submitting = $state(false);
+	let capToken = $state('');
+	/** @type {Captcha | undefined} */
+	let captcha = $state();
 	let errors = $state({ username: '', email: '', password: '' });
 	let passwordWarning = $derived(
 		password.length >= 8 && password.length < 12
@@ -33,11 +38,21 @@
 		}
 		if (errors.username || errors.email || errors.password) return;
 
+		if (CAP_ENDPOINT && !capToken) {
+			message = 'Complete the captcha.';
+			return;
+		}
+
 		submitting = true;
 		try {
 			const result = await requestApi('/auth/register', {
 				method: 'POST',
-				body: { username: username.trim(), email: email.trim(), password }
+				body: {
+					username: username.trim(),
+					email: email.trim(),
+					password,
+					capToken: capToken || undefined
+				}
 			});
 			if (
 				typeof result !== 'object' ||
@@ -50,6 +65,8 @@
 			setSessionToken(result.token);
 			await goto(resolve('/'));
 		} catch (error) {
+			// tokens only work once
+			captcha?.reset();
 			if (error instanceof ApiError && error.code === 'auth.identifier_taken') {
 				errors.username = 'Username or email is already in use.';
 				errors.email = 'Username or email is already in use.';
@@ -113,6 +130,8 @@
 					error={errors.password}
 					warn={passwordWarning}
 				/>
+
+				<Captcha bind:this={captcha} bind:token={capToken} action="signup" />
 
 				<Button type="submit" disabled={submitting}>
 					{submitting ? 'Signing up...' : 'Sign up'}
