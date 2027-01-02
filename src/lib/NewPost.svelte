@@ -1,6 +1,7 @@
 <script>
 	import { Button, Dialog, Input, Stack, Textarea } from '@noisyspinach/nssui';
-	import { ApiError, getSessionToken, requestApi } from '#lib/api.js';
+	import { getSessionToken, requestApi } from '#lib/api.js';
+	import { isSessionError } from '#lib/session.js';
 
 	/** @type {{ open?: boolean; onposted: () => void }} */
 	let { open = $bindable(false), onposted } = $props();
@@ -31,10 +32,7 @@
 			open = false;
 			onposted();
 		} catch (error) {
-			if (
-				error instanceof ApiError &&
-				['auth.unauthenticated', 'auth.session_expired'].includes(error.code ?? '')
-			) {
+			if (isSessionError(error)) {
 				message = 'Your session has expired. Log in again to post.';
 			} else {
 				message = error instanceof Error ? error.message : 'Could not create the post.';

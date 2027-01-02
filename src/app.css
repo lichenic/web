@@ -108,6 +108,10 @@ body {
 	font-size: 0.9rem;
 }
 
+.post-meta a {
+	color: inherit;
+}
+
 .post-meta strong {
 	color: var(--color-text);
 	font-weight: 600;
@@ -144,6 +148,11 @@ body {
 
 .post-actions button.ghost[aria-pressed='true'] {
 	color: var(--color-primary);
+}
+
+.replies-title {
+	margin: 0;
+	font-size: 1.25rem;
 }
 
 .status-message {

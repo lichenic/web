@@ -6,6 +6,7 @@ import { requestApi } from '#lib/api.js';
  *   title: string;
  *   createdAt: string;
  *   author: string;
+ *   replyToId: string | null;
  *   counts: { likes: number; reposts: number; replies: number };
  *   viewer: { liked: boolean; reposted: boolean } | null;
  *   blocks: { type: 'text'; content: { text: string } }[];
@@ -41,6 +42,7 @@ function isPost(value) {
 		typeof value.title === 'string' &&
 		typeof value.createdAt === 'string' &&
 		typeof value.author === 'string' &&
+		(value.replyToId === null || typeof value.replyToId === 'string') &&
 		isRecord(value.counts) &&
 		typeof value.counts.likes === 'number' &&
 		typeof value.counts.reposts === 'number' &&
@@ -61,6 +63,19 @@ function isPost(value) {
 }
 
 /**
+ * @param {string} id
+ * @param {string | null} token
+ * @returns {Promise<Post>}
+ */
+export async function fetchPost(id, token) {
+	const post = await requestApi(`/posts/${encodeURIComponent(id)}`, { token });
+	if (!isPost(post)) {
+		throw new Error(`The API returned invalid data for post ${id}.`);
+	}
+	return post;
+}
+
+/**
  * @param {string} path
  * @param {string | null} token
  * @returns {Promise<Post[]>}
@@ -71,15 +86,7 @@ export async function fetchPosts(path, token) {
 		throw new Error('The API returned an invalid post list.');
 	}
 
-	return Promise.all(
-		list.map(async ({ id }) => {
-			const post = await requestApi(`/posts/${encodeURIComponent(id)}`, { token });
-			if (!isPost(post)) {
-				throw new Error(`The API returned invalid data for post ${id}.`);
-			}
-			return post;
-		})
-	);
+	return Promise.all(list.map(({ id }) => fetchPost(id, token)));
 }
 
 /** @param {string} date */

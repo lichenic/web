@@ -19,6 +19,15 @@
 		respond 404
 	}
 
+	@preview {
+		path_regexp ^/posts/[^/]+$
+		header_regexp User-Agent (?i)(discordbot|twitterbot|slackbot|facebookexternalhit|telegrambot|whatsapp|linkedinbot|mastodon|bluesky)
+	}
+	handle @preview {
+		rewrite * /embeds{uri}
+		reverse_proxy 127.0.0.1:3011
+	}
+
 	root * build
 	handle /_app/* {
 		file_server

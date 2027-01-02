@@ -4,6 +4,57 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<meta property="og:site_name" content="Lichenic" />
+		<meta property="og:title" content="Lichenic" />
+		<meta
+			property="og:description"
+			content="A social media app. Join the conversation on Lichenic."
+		/>
+		<meta property="og:image" content="https://lichenic.dotun.cc/poop.png" />
+		<meta property="og:image:width" content="135" />
+		<meta property="og:image:height" content="113" />
+		<script id="discord:component-embed" type="application/json">
+			{
+				"component": {
+					"type": 17,
+					"accent_color": 11558089,
+					"components": [
+						{
+							"type": 9,
+							"components": [
+								{
+									"type": 10,
+									"content": "# [Lichenic](https://lichenic.dotun.cc/)\nA social media app. Join the conversation on Lichenic."
+								}
+							],
+							"accessory": {
+								"type": 11,
+								"media": { "url": "https://lichenic.dotun.cc/poop.png" },
+								"description": "Lichenic logo"
+							}
+						},
+						{ "type": 14 },
+						{
+							"type": 1,
+							"components": [
+								{
+									"type": 2,
+									"style": 5,
+									"url": "https://lichenic.dotun.cc/",
+									"label": "Latest posts"
+								},
+								{
+									"type": 2,
+									"style": 5,
+									"url": "https://lichenic.dotun.cc/signup",
+									"label": "Sign up"
+								}
+							]
+						}
+					]
+				}
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
