@@ -56,6 +56,7 @@
 				name="text"
 				label="Text"
 				rows={6}
+				autosize
 				maxlength={20000}
 				required
 				bind:value={text}

@@ -1,5 +1,5 @@
 <script>
-	import { Button, Card, Row, Stack } from '@noisyspinach/nssui';
+	import { Button, Card, MdCard, Row, Stack } from '@noisyspinach/nssui';
 	import { Heart, MessageCircle, Repeat2 } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -79,7 +79,7 @@
 					<h2>{post.title}</h2>
 				{/if}
 				{#each post.blocks as block, index (index)}
-					<p>{block.content.text}</p>
+					<MdCard source={block.content.text} surface={false} />
 				{/each}
 			</Stack>
 

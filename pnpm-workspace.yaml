@@ -2,4 +2,4 @@ engineStrict: true
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@noisyspinach/nssui@0.0.1'
+  - '@noisyspinach/nssui@0.0.1 || 0.0.3-b'

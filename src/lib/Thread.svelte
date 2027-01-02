@@ -115,6 +115,7 @@
 							id="reply"
 							name="reply"
 							label="Your reply"
+							autosize
 							maxlength={20000}
 							required
 							bind:value={text}

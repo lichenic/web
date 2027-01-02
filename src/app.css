@@ -128,9 +128,11 @@ body {
 }
 
 .post-content p {
-	margin: 0;
-	line-height: 1.6;
 	white-space: pre-wrap;
+}
+
+.post-content br {
+	display: none;
 }
 
 .post-actions {
